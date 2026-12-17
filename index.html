@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Urgencias: Turno de Guardia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<audio id="bg-music" loop><source src="assets/audio/musica1.mp3" type="audio/mpeg"></audio>
+<audio id="end-music" loop><source src="assets/audio/musicaending.mp3" type="audio/mpeg"></audio>
+<audio id="amb-sfx"><source src="assets/audio/motor_ambulancia.mp3" type="audio/mpeg"></audio>
+<audio id="quack-sfx"><source src="assets/audio/quack.mp3" type="audio/mpeg"></audio>
+<audio id="cashing-sfx"><source src="assets/audio/cashing.mp3" type="audio/mpeg"></audio>
+<audio id="phone-ring-sfx" loop><source src="assets/audio/ringing.mp3" type="audio/mpeg"></audio>
+<audio id="nuevapalabra-sfx"><source src="assets/audio/nuevapalabra.wav" type="audio/wav"></audio>
+
+<div id="mobile-notice">⚠ Este juego está optimizado para PC. En móvil la experiencia puede variar. <span onclick="localStorage.setItem('urgencias_mobileNoticeDismissed','1'); this.parentNode.style.display='none';" style="cursor:pointer; margin-left:10px;">[X]</span></div>
+
+<div id="game-container">
+    <div id="emergency-light"></div>
+
+    <div id="intro-pre-click" class="intro-screen"><p id="press-start-text">PRESIONA LA PANTALLA O CUALQUIER TECLA PARA INICIAR</p></div>
+    <div id="intro-logo" class="intro-screen hidden"><img id="logo-img" src="assets/logo.png" onerror="this.alt='[LOGO CREADOR FALTA]'"></div>
+    <div id="intro-disclaimer" class="intro-screen hidden"><p id="disclaimer-text">Este juego fue hecho con propósitos de recreación y aprendizaje.<br><br>No debe tomarse como guía para el ejercicio médico real o para reemplazar una consulta.</p></div>
+    <div id="intro-ambulance" class="intro-screen hidden" style="background: transparent; pointer-events: none;"><div id="ambulance-container"><img id="ambulance-img" src="assets/ambulancia.png" onerror="this.alt='[AMBULANCIA FALTA]'"></div></div>
+
+    <div id="main-menu" class="hidden">
+        <div class="title-row">
+            <div class="light-box light-red"></div>
+            <h1 class="game-title">TRIAGE</h1>
+            <div class="light-box light-blue"></div>
+        </div>
+        <button data-i18n="start_shift" class="pixel-btn" style="width: 250px; margin: 5px auto; font-size: 14px; background-color: #006600; border-color: #44ff44 #003300 #003300 #44ff44;" onclick="openModeSelect()">INICIAR TURNO</button>
+        <button data-i18n="rankings" class="pixel-btn" style="width: 250px; margin: 5px auto; font-size: 14px; background-color: #998800; border-color: #ffdd44 #554400 #554400 #ffdd44;" onclick="openLeaderboard()">RANKING</button>
+        <button data-i18n="collectibles" class="pixel-btn" style="width: 250px; margin: 5px auto; font-size: 14px; background-color: #003399; border-color: #5588ff #001155 #001155 #5588ff;" onclick="openCollectibles()">COLECCIONABLES</button>
+        <button data-i18n="settings" class="pixel-btn" style="width: 250px; margin: 5px auto; font-size: 14px; background-color: #444;" onclick="openSettingsMenu()">AJUSTES</button>
+        <p id="version-label" style="position: absolute; bottom: 12px; right: 16px; font-size: 8px; color: #555; margin: 0;">Versión 8.2.2</p>
+    </div>
+
+    <!-- COLECCIONABLES -->
+    <div id="collectibles-screen" class="hidden">
+        <h2 data-i18n="collectibles_title" style="color:#fff; font-size:12px; margin: 8px 0 0 0;">COLECCIONABLES</h2>
+        <div class="collect-tabs">
+            <button class="collect-tab active" id="tab-terminos" onclick="switchCollectTab('terminos')">TÉRMINOS MED.</button>
+            <button class="collect-tab" id="tab-personajes" onclick="switchCollectTab('personajes')">PERSONAJES</button>
+        </div>
+        <div id="collect-panel-terminos" class="collect-tab-panel">
+            <div id="collect-counter-terminos" class="collect-counter">0 / 0</div>
+            <div id="collect-list-terminos" class="collect-list"></div>
+        </div>
+        <div id="collect-panel-personajes" class="collect-tab-panel hidden">
+            <div id="collect-counter-chars" class="collect-counter">0 / 1</div>
+            <div id="collect-list-chars" class="collect-list"></div>
+        </div>
+        <button data-i18n="back" class="pixel-btn" style="width: 220px; margin-top: 16px; background: #333;" onclick="closeCollectibles()">VOLVER</button>
+    </div>
+
+    <!-- SELECCIÓN DE MODO -->
+    <div id="mode-select" class="hidden">
+        <div class="siren-menu"><div class="light-box light-red"></div><div class="light-box light-blue"></div></div>
+        <h2 data-i18n="game_mode" style="color:#fff; font-size:13px; margin-bottom:20px;">MODOS DE JUEGO</h2>
+        <button data-i18n="new_story" class="pixel-btn" style="width:250px; margin:6px auto; font-size:12px; background:#006600; border-color:#44ff44 #003300 #003300 #44ff44;" onclick="openStorySetup()">NUEVA HISTORIA</button>
+        <button id="btn-load-story" data-i18n="load_story" class="pixel-btn" style="width:250px; margin:6px auto; font-size:12px; background:#004400; border-color:#33bb33 #002200 #002200 #33bb33;" onclick="openLoadModal()">CARGAR HISTORIA</button>
+        <button class="pixel-btn" style="width:250px; margin:6px auto; font-size:12px; background:#998800; border-color:#ffdd44 #554400 #554400 #ffdd44;" onclick="startArcadeMode()">ARCADE</button>
+        <button class="pixel-btn" style="width:250px; margin:6px auto; font-size:12px; background:#003399; border-color:#5588ff #001155 #001155 #5588ff;" onclick="startTutorial()">TUTORIAL</button>
+        <button data-i18n="back" class="pixel-btn" style="width:250px; margin:18px auto 6px auto; font-size:10px; background:#333;" onclick="closeModeSelect()">VOLVER</button>
+    </div>
+
+    <!-- CONFIGURACIÓN DE PERSONAJE (Historia) -->
+    <div id="story-setup" class="hidden">
+        <h2 data-i18n="new_shift_config">NUEVO TURNO — CONFIGURACIÓN</h2>
+        <div class="setup-row">
+            <label data-i18n="your_title">TU TÍTULO</label>
+            <div style="display:flex; gap:8px;">
+                <button class="pixel-btn setup-title selected" id="btn-title-dr" onclick="selectTitle('Dr.')">DR.</button>
+                <button class="pixel-btn setup-title" id="btn-title-dra" onclick="selectTitle('Dra.')" style="display:none;">DRA.</button>
+            </div>
+        </div>
+        <div class="setup-row">
+            <label data-i18n="your_name">TU NOMBRE</label>
+            <input type="text" class="pixel-input" id="input-player-name" maxlength="12">
+        </div>
+        <div class="setup-row" style="margin-top:6px;">
+            <label data-i18n="partner_name">NOMBRE DE TU PAREJA</label>
+            <input type="text" class="pixel-input" id="input-partner-name" placeholder="SU NOMBRE" maxlength="12">
+        </div>
+        <div class="setup-row">
+            <label data-i18n="partner_pronoun">PRONOMBRE DE TU PAREJA</label>
+            <div style="display:flex; gap:8px;">
+                <button class="pixel-btn setup-pronoun selected" id="btn-pron-ella" onclick="selectPronoun('ella')">ELLA</button>
+                <button class="pixel-btn setup-pronoun" id="btn-pron-el" onclick="selectPronoun('él')">ÉL</button>
+                <button class="pixel-btn setup-pronoun" id="btn-pron-elle" onclick="selectPronoun('elle')">ELLE</button>
+            </div>
+        </div>
+        <button data-i18n="begin" class="pixel-btn" style="width:220px; margin-top:14px; background:#004400;" onclick="beginStoryMode()">COMENZAR</button>
+        <button data-i18n="back" class="pixel-btn" style="width:220px; margin-top:6px; background:#333;" onclick="closeStorySetup()">VOLVER</button>
+    </div>
+
+    <!-- PRÓLOGO (Visual Novel) -->
+    <div id="prologue-screen" class="hidden" onclick="advancePrologue()" style="cursor:pointer;">
+        <img id="prologue-bg" src="assets/ubicaciones/hospital.png" onerror="this.style.background='#1a2a1a'; this.removeAttribute('src');" alt="">
+        <img id="prologue-char" src="assets/personajes/garrado/garrado_neutro.png" alt="">
+        <div id="prologue-dialog">
+            <div id="prologue-speaker">Dr. Borie</div>
+            <div id="prologue-text">...</div>
+            <div id="prologue-hint" data-i18n="prologue_hint">▶ clic / espacio para continuar</div>
+        </div>
+    </div>
+
+    <!-- LLAMADA TELEFÓNICA (overlay sobre game-screen) -->
+    <div id="phone-overlay" class="hidden">
+        <div id="phone-widget">
+            <img id="phone-img" src="assets/Otros/telefono.png" alt="" onerror="this.style.display='none'">
+            <div id="phone-content">
+                <div id="phone-header">LLAMADA ENTRANTE</div>
+                <div id="phone-text">...</div>
+                <div id="phone-choices"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HABITACIÓN POST-TURNO -->
+    <!-- FADE A NEGRO -->
+    <div id="fade-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#000;opacity:0;pointer-events:none;z-index:9999;transition:opacity 0.3s ease;"></div>
+    <div id="bedroom-screen" class="hidden">
+        <img id="bedroom-bg" src="assets/ubicaciones/habitacion.png" alt="" onerror="this.style.opacity='0'">
+        <h2 id="bedroom-title">FIN DEL TURNO</h2>
+        <p id="bedroom-msg" style="font-size:8px; color:#aaa; text-align:center; line-height:1.6; max-width:400px;"></p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px;">
+            <button id="btn-bedroom-next" class="pixel-btn" style="background:#004400; display:none;" onclick="startNextStoryShift()">SIGUIENTE TURNO</button>
+            <button id="btn-bedroom-store" class="pixel-btn" style="background:#b08000;" onclick="openStore()">TIENDA</button>
+            <button id="btn-bedroom-save" class="pixel-btn" style="background:#004488;" onclick="openSaveModal()">GUARDAR</button>
+            <button id="btn-bedroom-exit" class="pixel-btn" style="background:#333;" onclick="storyExitToMenu()">SALIR AL MENÚ</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CARGA -->
+    <div id="load-modal" class="overlay-screen hidden">
+        <div class="pause-box" style="width:90%; max-width:420px;">
+            <h2 data-i18n="load_game" style="color:#ffeb3b; margin-top:0;">CARGAR PARTIDA</h2>
+            <div id="load-slots-container"></div>
+            <button data-i18n="cancel" class="pixel-btn" style="width:80%; max-width:200px; margin:14px auto 0 auto; display:block; background:#333;" onclick="closeLoadModal()">CANCELAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE GUARDADO -->
+    <div id="save-modal" class="overlay-screen hidden">
+        <div class="pause-box" style="width:90%; max-width:420px;">
+            <h2 data-i18n="save_game" style="color:#ffeb3b; margin-top:0;">GUARDAR PARTIDA</h2>
+            <div id="save-slots-container"></div>
+            <button data-i18n="cancel" class="pixel-btn" style="width:80%; max-width:200px; margin:14px auto 0 auto; display:block; background:#333;" onclick="closeSaveModal()">CANCELAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR SALIDA SIN GUARDAR -->
+    <div id="confirm-exit-modal" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="save_before_exit_title" style="color:#fff; margin-top:0;">¿GUARDAR ANTES DE SALIR?</h2>
+            <p data-i18n="save_before_exit_body" style="font-size:8px; color:#aaa; line-height:1.6;">Tienes progreso sin guardar.<br>¿Deseas guardar antes de salir?</p>
+            <button data-i18n="save_and_exit" class="pixel-btn" style="width:80%; max-width:200px; margin:8px auto; display:block; background:#004400;" onclick="saveBeforeExit()">GUARDAR Y SALIR</button>
+            <button data-i18n="exit_no_save" class="pixel-btn" style="width:80%; max-width:200px; margin:8px auto; display:block; background:#8b0000;" onclick="exitWithoutSaving()">SALIR SIN GUARDAR</button>
+            <button data-i18n="cancel" class="pixel-btn" style="width:80%; max-width:200px; margin:8px auto; display:block; background:#333;" onclick="cancelExit()">CANCELAR</button>
+        </div>
+    </div>
+
+    <div id="settings-menu" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="settings" style="color:white; margin-top:0;">AJUSTES</h2>
+            <p data-i18n="music_volume" style="font-size: 8px; color: #aaa; margin-top: 20px;">VOLUMEN MÚSICA</p>
+            <div class="vol-slider-wrap">
+                <button class="pixel-btn" style="padding: 5px; font-size: 8px;" onclick="toggleMute()">MUTE</button>
+                <input type="range" id="vol-slider-settings" class="vol-slider" min="0" max="100" value="60" oninput="setVolumeFromSlider(this.value)">
+                <span id="vol-label-settings" class="vol-label">60%</span>
+            </div>
+            <button id="btn-lang" class="pixel-btn" style="width: 80%; max-width: 200px; margin: 10px auto; display: block; background-color: #004488;" onclick="toggleLanguage()">🌐 IDIOMA: ESPAÑOL</button>
+            <button class="pixel-btn" style="width: 80%; max-width: 200px; margin: 20px auto 10px auto; display: block; background-color: #500;" onclick="checkCheatPassword()">CHEATS</button>
+            <button data-i18n="back" class="pixel-btn" style="width: 80%; max-width: 200px; margin: 10px auto; display: block;" onclick="closeSettingsMenu()">VOLVER</button>
+        </div>
+    </div>
+
+    <div id="cheats-menu" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="admin_mode" style="color:#f00; margin-top:0;">MODO ADMIN</h2>
+            <button class="pixel-btn" id="btn-cheat-speed" style="width: 80%; max-width: 250px; margin: 10px auto; display: block;" onclick="toggleSpeedCheat()">Velocidad x2: OFF</button>
+            <button class="pixel-btn" id="btn-cheat-god" style="width: 80%; max-width: 250px; margin: 10px auto; display: block;" onclick="toggleGodCheat()">Hipócrates: OFF</button>
+            <button class="pixel-btn" id="btn-cheat-pick" style="width: 80%; max-width: 250px; margin: 10px auto; display: block;" onclick="togglePickNextCheat()">Elige tus Batallas: OFF</button>
+            <button data-i18n="back" class="pixel-btn" style="width: 80%; max-width: 250px; margin: 20px auto 10px auto; display: block; background-color: #444;" onclick="closeCheatsMenu()">VOLVER</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden" onclick="handleScreenClick()">
+        <div id="desk-bar"></div>
+        <div id="header-bar">
+            <div>
+                <span><span data-i18n="patients">PACIENTES:</span> <span id="count">0</span></span>
+                <span class="lawyer-text hidden" id="lawyer-display" style="margin-left: 15px;">⚖️ ABOGADOS: <span id="lawyer-count">0</span></span>
+            </div>
+            <div style="display:flex; align-items:center; gap: 15px;">
+                <span class="timer-text"><span data-i18n="time">TIEMPO:</span> <span id="timer-display">1:15</span></span>
+                <button class="pixel-btn" style="font-size: 8px; padding: 6px 8px; margin: 0; border-width: 3px;" onclick="openPauseMenu(); event.stopPropagation();">||</button>
+            </div>
+        </div>
+
+        <div id="stage">
+            <img id="stage-bg" src="assets/fondo_urgencia.png" alt="">
+            <div id="patient-sprite" class="pos-left move-normal">
+                <div id="sprite-inner"><img id="patient-img" src="" onerror="this.classList.add('img-error'); this.alt='[FALTA IMG]';"></div>
+            </div>
+            <div id="shift-warning" class="hidden"></div>
+        </div>
+        
+        <div class="ui-container">
+            <div id="patient-box">
+                <div id="demographics"><span data-i18n="clinical_sheet" style="color:#00ff00; width: 100%; margin-bottom: 5px;">FICHA CLÍNICA:</span><div id="p-demo">...</div></div>
+                <div id="clinical-data"><span id="p-desc" style="color:#fff; font-style:italic; display:block; min-height:40px;">...</span><span id="p-vitals" class="vital-text"></span><div id="p-extras"></div></div>
+            </div>
+
+            <div class="panel" id="panel-investigate">
+                <div data-i18n="actions" class="panel-title">ACCIONES</div>
+                <div class="action-buttons-container">
+                    <button class="pixel-btn" style="background:#444; color:#fff;" id="btn-history" onclick="getExtra('history'); event.stopPropagation();">ANTECEDENTES</button>
+                    <button class="pixel-btn" style="background:#444; color:#fff;" id="btn-exam" onclick="getExtra('exam'); event.stopPropagation();">EXAMEN FÍSICO</button>
+                    <button class="pixel-btn" style="background:#064; color:#fff;" id="btn-assistant" onclick="useAssistant(); event.stopPropagation();" disabled>ASISTENTE (0)</button>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-triage">
+                <div data-i18n="categorization" class="panel-title">CATEGORIZACIÓN</div>
+                <div class="triage-buttons-container">
+                    <button class="pixel-btn" style="background:#b00000; font-size:8px;" id="btn-c1" onclick="diagnose('C1'); event.stopPropagation();">REANIMACIÓN</button>
+                    <button class="pixel-btn" style="background:#b08000; font-size:8px;" id="btn-c2" onclick="diagnose('C2'); event.stopPropagation();">OBSERVACIÓN</button>
+                    <button class="pixel-btn" style="background:#008000; font-size:8px;" id="btn-c3" onclick="diagnose('C3'); event.stopPropagation();">PUEDE ESPERAR</button>
+                    <button class="pixel-btn" style="background:#0000b0;" id="btn-alta" onclick="diagnose('ALTA'); event.stopPropagation();">ALTA</button>
+                </div>
+            </div>
+
+        </div>
+        <div class="hidden" id="panel-pick-next">
+            <div id="pick-next-content">
+                <div class="panel-title" style="padding: 8px 8px 0 8px;">&#x2605; SIGUIENTE PACIENTE</div>
+                <div id="pick-next-list"></div>
+            </div>
+            <div id="pick-next-tab" onclick="togglePickPanel(); event.stopPropagation();">&#x2605; PAC.</div>
+        </div>
+    </div>
+
+    <div id="tutorial-darkness" class="hidden" onclick="nextTutorialStep()"></div>
+    <div id="tuto-character" class="hidden" onclick="nextTutorialStep()">
+        <div id="tuto-bubble">...</div>
+        <img id="tuto-img" src="assets/personajes/tutor.png" onerror="this.src=''">
+    </div>
+
+    <div id="pause-modal" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="paused" style="margin-top:0; color:#fff;">PAUSA</h2>
+            <p data-i18n="music_volume" style="font-size: 8px; color: #aaa; margin-top: 20px;">VOLUMEN MÚSICA</p>
+            <div class="vol-slider-wrap">
+                <button class="pixel-btn" style="padding: 5px; font-size: 8px;" onclick="toggleMute()">MUTE</button>
+                <input type="range" id="vol-slider-pause" class="vol-slider" min="0" max="100" value="60" oninput="setVolumeFromSlider(this.value)">
+                <span id="vol-label-pause" class="vol-label">60%</span>
+            </div>
+            <button data-i18n="resume" class="pixel-btn" style="width: 80%; max-width: 200px; margin: 10px auto; display: block;" onclick="resumeGame()">REANUDAR</button>
+            <button data-i18n="quit_menu" class="pixel-btn" style="width: 80%; max-width: 200px; margin: 10px auto; display: block; background-color: #8b0000;" onclick="quitMidShift()">SALIR AL MENÚ</button>
+        </div>
+    </div>
+
+    <div id="leaderboard-modal" class="overlay-screen hidden">
+        <div class="pause-box" style="width: 90%; max-width: 500px;">
+            <h2 data-i18n="hall_of_fame" style="color:yellow; margin-top:0;">SALÓN DE LA FAMA</h2>
+            <div id="leaderboard-content"></div>
+            <button data-i18n="back" class="pixel-btn" style="margin-top: 20px; width: 80%; max-width: 200px;" onclick="closeLeaderboard()">VOLVER</button>
+        </div>
+    </div>
+
+    <div id="summary-screen" class="overlay-screen hidden" style="justify-content: flex-start; background: #111;">
+        <h1 data-i18n="report_title" style="font-size: 14px; text-align: center; margin-top: 0; color:#fff;">REPORTE DE TURNO</h1>
+        <hr style="width: 100%; border-color: #444;">
+        <div id="summary-content" style="width: 100%; margin-bottom: 20px; flex-grow: 1; overflow-y: auto;"></div>
+        
+        <div id="end-options" style="display:flex; gap:10px; justify-content:center; width: 100%; flex-wrap: wrap; padding-bottom: 20px;">
+            <button data-i18n="next_shift" class="pixel-btn" id="btn-next-shift" onclick="startGame()">SIGUIENTE TURNO</button>
+            <button data-i18n="store" class="pixel-btn" id="btn-store" style="background:#b80;" onclick="openStore()">TIENDA</button>
+            <button class="pixel-btn" style="background:#800;" id="btn-end-run" onclick="endRun()">RENUNCIAR</button>
+        </div>
+    </div>
+
+    <div id="signature-modal" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="end_of_shift" style="color:#0f0; margin-top:0;">FIN DE GUARDIA</h2>
+            <p data-i18n="sign_book" style="font-size: 8px; color: #ccc; margin-bottom: 20px; line-height: 1.5;">Tu servicio ha terminado.<br>Firma el libro para el registro histórico.</p>
+            <input type="text" id="player-name-input" class="pixel-input" id="player-name-input" maxlength="8" style="margin-bottom: 20px; display: block; margin: 0 auto 20px auto;">
+            <button data-i18n="save_exit" class="pixel-btn" style="width: 80%; max-width: 200px; display: block; margin: 0 auto 10px auto;" onclick="saveScoreAndExit()">GUARDAR Y SALIR</button>
+            <button data-i18n="skip" class="pixel-btn" style="width: 80%; max-width: 200px; display: block; margin: 0 auto 10px auto; background-color: #8b0000;" onclick="skipScoreAndExit()">OMITIR</button>
+            <button class="pixel-btn" id="btn-cancel-endrun" style="width: 80%; max-width: 200px; display: block; margin: 0 auto; background-color: #333;" onclick="cancelEndRun()">VOLVER</button>
+        </div>
+    </div>
+
+    <div id="store-modal" class="overlay-screen hidden">
+        <h2 data-i18n="store_title" style="color:yellow; margin-top:0;">SINDICATO Y ASOCIADOS</h2>
+        <div class="store-items-wrapper">
+            <div class="store-item">
+                <img class="store-img" src="assets/personajes/abogado.png" onerror="this.alt='[ABOGADO]'">
+                <h3 data-i18n="item_lawyer_name" style="font-size: 10px; margin: 10px 0; color:#fff;">Abogado del Diablo</h3>
+                <p data-i18n="item_lawyer_desc" style="font-size: 8px; color:#aaa; line-height:1.5;">1 Uso. Bloquea<br>la multa de<br>una demanda.</p>
+                <p data-i18n="item_lawyer_cost" style="color:#0f0; margin-bottom:15px; font-size: 9px;">COSTO: $100</p>
+                <button data-i18n="buy" class="pixel-btn" onclick="buyItem('lawyer', 100)">COMPRAR</button>
+            </div>
+            
+            <div class="store-item">
+                <img class="store-img" src="assets/personajes/asistente.png" onerror="this.alt='[ASISTENTE]'">
+                <h3 data-i18n="item_assistant_name" style="font-size: 10px; margin: 10px 0; color:#fff;">Criptoasistente</h3>
+                <p data-i18n="item_assistant_desc" style="font-size: 8px; color:#aaa; line-height:1.5;">1 Uso. Te dice<br>dinero y % de éxito<br>actual del turno.</p>
+                <p data-i18n="item_assistant_cost" style="color:#0f0; margin-bottom:15px; font-size: 9px;">COSTO: $25</p>
+                <button data-i18n="buy" class="pixel-btn" onclick="buyItem('assistant', 25)">COMPRAR</button>
+            </div>
+        </div>
+        <button data-i18n="back_report" class="pixel-btn" style="margin-top: 10px;" onclick="closeStore()">VOLVER AL REPORTE</button>
+    </div>
+
+    <!-- MODAL PRIMERA VEZ -->
+    <div id="firsttime-modal" class="overlay-screen hidden">
+        <div class="pause-box">
+            <h2 data-i18n="firsttime_title" style="color:#ffeb3b; margin-top:0;">¡EY, ESPERA!</h2>
+            <p data-i18n="firsttime_body" style="font-size:8px; color:#ccc; line-height:1.8;">Es la primera vez que entras al juego.<br>¿No preferirías echarle<br>un ojo al tutorial primero?</p>
+            <button data-i18n="firsttime_yes" class="pixel-btn" style="width:80%; max-width:220px; margin:8px auto; display:block; background:#004488;" onclick="firstTimeGoTutorial()">SÍ, IR AL TUTORIAL</button>
+            <button data-i18n="firsttime_no" class="pixel-btn" style="width:80%; max-width:220px; margin:8px auto; display:block; background:#333;" onclick="firstTimeProceed()">NO, CONTINUAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE DE CASO -->
+    <div id="case-detail-modal" class="overlay-screen hidden">
+        <div class="edu-box" style="background:#0a1208; border-color:#00ff88; max-width:480px;">
+            <div class="edu-header" style="border-color:#00ff88;">
+                <span id="cd-title" class="edu-title" style="color:#00ff88; font-size:10px;"></span>
+                <button class="edu-close" style="background:#004400; border-color:#00ff88;" onclick="closeCaseDetail()">X</button>
+            </div>
+            <div id="cd-body"></div>
+        </div>
+    </div>
+
+    <!-- MODAL EDUCATIVO -->
+    <div id="edu-modal" class="overlay-screen hidden">
+        <div class="edu-box">
+            <div class="edu-header">
+                <span id="edu-title" class="edu-title">...</span>
+                <button class="edu-close" onclick="closeTermModal()">X</button>
+            </div>
+            <div id="edu-body" class="edu-body">
+                <div id="edu-img-wrap" class="edu-img-wrap hidden">
+                    <img id="edu-img" class="edu-img" src="" alt="" onerror="this.parentNode.classList.add('hidden')">
+                </div>
+                <div id="edu-text" class="edu-text">...</div>
+            </div>
+            <span id="edu-new-badge" class="edu-new hidden">★ TÉRMINO NUEVO DESCUBIERTO</span>
+        </div>
+    </div>
+
+</div>
+
+<script src="js/estado.js"></script>
+<script src="js/ranking.js"></script>
+<script src="js/idioma.js"></script>
+<script src="js/casos.js"></script>
+<script src="js/casos_en.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/tienda_pausa_tutorial.js"></script>
+<script src="js/historia.js"></script>
+<script src="js/terminos.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
